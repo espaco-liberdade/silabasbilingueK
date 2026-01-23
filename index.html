@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sílaba K (Jogo) - Casa Bilíngue Kids</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Poppins:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Configurações Globais */
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f7ff; color: #333; scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+        .kids-font { font-family: 'Fredoka', sans-serif; }
+        
+        /* Cartões */
+        .card-word { 
+            background: white; 
+            border-radius: 24px; 
+            border: 3px solid #e0e7ff; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease; 
+            height: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden;
+        }
+        .card-word:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); border-color: #a78bfa; }
+        
+        /* Botões de Sílaba (Interativos para o Jogo) */
+        .syllable-game-btn { 
+            background: #f3f0ff; 
+            border: 2px solid #ddd6fe; 
+            color: #6d28d9; 
+            padding: 8px 16px; 
+            border-radius: 12px; 
+            font-weight: 700; 
+            font-size: 1.3rem; 
+            cursor: pointer; 
+            font-family: 'Fredoka', sans-serif;
+            transition: all 0.2s;
+            user-select: none;
+            min-width: 50px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .syllable-game-btn:hover { background: #e9d5ff; transform: scale(1.05); }
+        .syllable-game-btn:active { transform: scale(0.95); }
+
+        /* Estados do Jogo */
+        .syllable-correct {
+            background-color: #22c55e !important;
+            border-color: #16a34a !important;
+            color: white !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+            pointer-events: none;
+        }
+        
+        .syllable-wrong {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* Botão Imagem */
+        .emoji-container { position: relative; }
+        .emoji-btn { cursor: pointer; transition: transform 0.2s; -webkit-tap-highlight-color: transparent; }
+        .emoji-btn.completed { animation: pulse-green 1s infinite; }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        /* Botões de Áudio */
+        .btn-audio { 
+            background: #e0f2fe; color: #0284c7; width: 32px; height: 32px; border-radius: 50%; 
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; 
+            border: 1px solid #bae6fd; transition: background 0.2s; flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-audio:hover { background: #0ea5e9; color: white; }
+        
+        /* Tipografia */
+        .transcription { color: #ea580c; font-weight: 600; font-size: 0.9rem; }
+        .translation-text { color: #64748b; font-size: 0.85rem; font-weight: 500; display: block; margin-top: 2px; }
+        .simplified-pron { color: #7c3aed; font-size: 0.8rem; font-style: italic; opacity: 0.9; }
+
+        /* Navegação */
+        .header-sticky { position: sticky; top: 0; z-index: 50; background: rgba(240, 247, 255, 0.95); backdrop-filter: blur(12px); padding: 10px 0; border-bottom: 1px solid #e0e7ff; }
+        .nav-dot { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: white; font-weight: bold; font-family: 'Fredoka', sans-serif; text-decoration: none; transition: transform 0.2s; }
+        .nav-dot:hover { transform: scale(1.15); }
+
+        /* Vocab Grid */
+        .vocab-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 768px) { .vocab-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { .vocab-grid { grid-template-columns: repeat(3, 1fr); } }
+        .vocab-item { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+        .vocab-content { flex: 1; display: flex; flex-direction: column; }
+        .vocab-en { font-family: 'Inter', sans-serif; font-weight: 700; color: #1e293b; font-size: 1.1rem; }
+        .vocab-pt { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 600; margin-top: 2px; }
+        .vocab-ipa { font-family: 'Courier New', monospace; color: #f59e0b; font-size: 0.85rem; margin-top: 2px; }
+        
+        .btn-nav-main { transition: all 0.3s; box-shadow: 0 4px 0 rgba(0,0,0,0.1); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-nav-main:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="p-3 md:p-6 pb-20">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Navegação Topo -->
+        <div class="flex flex-col sm:flex-row justify-center gap-4 mb-8">
+            <a href="https://espaco-liberdade.github.io/CasaBilingueKids/" class="btn-nav-main bg-indigo-600 text-white font-bold py-3 px-8 rounded-full text-center w-full sm:w-auto"><span>🏠</span> Voltar ao Menu</a>
+            <a href="https://espaco-liberdade.github.io/silabasbilingue/" class="btn-nav-main bg-orange-500 text-white font-bold py-3 px-8 rounded-full text-center w-full sm:w-auto"><span>🔤</span> Menu Sílabas</a>
+        </div>
+
+        <header class="text-center mb-6">
+            <h1 class="kids-font text-4xl md:text-5xl text-purple-600 mb-2 drop-shadow-sm">CASA BILÍNGUE KIDS</h1>
+            <p class="text-orange-500 font-semibold italic text-sm md:text-base">O jeito mais natural de criar um pequeno bilíngue</p>
+            <div class="inline-block bg-yellow-400 px-6 py-2 rounded-full mt-4 shadow-md transform rotate-1">
+                <span class="kids-font text-xl text-white tracking-wide">Módulo: Letra K (Jogo das Sílabas)</span>
+            </div>
+        </header>
+
+        <div class="header-sticky mb-8 rounded-xl">
+            <nav class="flex justify-center gap-2 md:gap-4 py-2 flex-wrap px-2">
+                <a href="#sec-ka" class="nav-dot bg-red-400">KA</a>
+                <a href="#sec-ke" class="nav-dot bg-blue-400">KE</a>
+                <a href="#sec-ki" class="nav-dot bg-green-400">KI</a>
+                <a href="#sec-ko" class="nav-dot bg-orange-400">KO</a>
+                <a href="#sec-ku" class="nav-dot bg-purple-400">KU</a>
+            </nav>
+            <div class="text-center mt-2">
+                <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">🎮 DESAFIO: Clique nas sílabas embaralhadas na ordem certa!</span>
+            </div>
+        </div>
+
+        <div id="content-area">
+            <section id="sec-ka" class="mb-16 scroll-mt-32">
+                <div class="flex items-center gap-3 mb-6 border-b-4 border-red-100 pb-2">
+                    <div class="w-10 h-10 bg-red-500 rounded-full flex items-center justify-center text-white font-bold shadow-md">60</div>
+                    <h2 class="kids-font text-3xl text-red-500">Família do KA</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-ka"></div>
+            </section>
+
+            <section id="sec-ke" class="mb-16 scroll-mt-32">
+                <div class="flex items-center gap-3 mb-6 border-b-4 border-blue-100 pb-2">
+                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold shadow-md">61</div>
+                    <h2 class="kids-font text-3xl text-blue-500">Família do KE</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-ke"></div>
+            </section>
+
+            <section id="sec-ki" class="mb-16 scroll-mt-32">
+                <div class="flex items-center gap-3 mb-6 border-b-4 border-green-100 pb-2">
+                    <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-bold shadow-md">62</div>
+                    <h2 class="kids-font text-3xl text-green-500">Família do KI</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-ki"></div>
+            </section>
+
+            <section id="sec-ko" class="mb-16 scroll-mt-32">
+                <div class="flex items-center gap-3 mb-6 border-b-4 border-orange-100 pb-2">
+                    <div class="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white font-bold shadow-md">63</div>
+                    <h2 class="kids-font text-3xl text-orange-500">Família do KO</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-ko"></div>
+            </section>
+
+            <section id="sec-ku" class="mb-16 scroll-mt-32">
+                <div class="flex items-center gap-3 mb-6 border-b-4 border-purple-100 pb-2">
+                    <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center text-white font-bold shadow-md">64</div>
+                    <h2 class="kids-font text-3xl text-purple-500">Família do KU</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-ku"></div>
+            </section>
+        </div>
+
+        <section class="mt-20 bg-white p-6 rounded-3xl border-4 border-gray-100 shadow-xl">
+            <div class="text-center mb-8">
+                <h2 class="kids-font text-3xl text-gray-700">📚 Resumo do Vocabulário</h2>
+                <p class="text-gray-400 text-sm">Toque no alto-falante para praticar a pronúncia</p>
+            </div>
+            <div id="vocab-container" class="vocab-grid"></div>
+        </section>
+
+        <div class="flex flex-col sm:flex-row justify-center gap-4 mt-12 mb-8">
+            <a href="https://espaco-liberdade.github.io/CasaBilingueKids/" class="btn-nav-main bg-indigo-600 text-white font-bold py-4 px-8 rounded-2xl text-center w-full sm:w-auto text-lg"><span>🏠</span> Voltar ao Menu Principal</a>
+        </div>
+        
+        <footer class="text-center text-gray-400 text-xs pb-4">
+            <p>&copy; 2024 Casa Bilíngue Kids - Desenvolvido por Fábio de Almeida</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO DE ÁUDIO PARA IOS/MOBILE ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            initAudio(); // Tenta destravar áudio no toque
+            if (!audioCtx) return;
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'plim') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, now);
+                oscillator.frequency.exponentialRampToValueAtTime(1760, now + 0.1);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                oscillator.start(now);
+                oscillator.stop(now + 0.5);
+            } else if (type === 'error') {
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(150, now);
+                oscillator.frequency.linearRampToValueAtTime(100, now + 0.2);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.3);
+                oscillator.start(now);
+                oscillator.stop(now + 0.3);
+            } else if (type === 'success') {
+                [523.25, 659.25, 783.99].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gn = audioCtx.createGain();
+                    osc.connect(gn);
+                    gn.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    gn.gain.setValueAtTime(0.2, now + (i * 0.1));
+                    gn.gain.linearRampToValueAtTime(0.001, now + 0.8 + (i * 0.1));
+                    osc.start(now + (i * 0.1));
+                    osc.stop(now + 1.2);
+                });
+            }
+        }
+
+        // --- DADOS DA LETRA K ---
+        const data = {
+            ka: [
+                { pt: "KA-RA-TÊ", en: "Karate", tr: "(KÂ-RÂ-TÊ)", emoji: "🥋", s1: "I do karate.", t1: "Eu faço karatê.", st1: "(/ai du kÂ-rÂ-tê/)", s2: "Karate kick.", t2: "Chute de karatê.", st2: "(/kÂ-rÂ-tê kík/)" },
+                { pt: "KART", en: "Go-kart", tr: "(KÁRT)", emoji: "🏎️", s1: "The kart is fast.", t1: "O kart é rápido.", st1: "(/dâ kárt iz fést/)", s2: "Drive the kart.", t2: "Dirija o kart.", st2: "(/dráiv dâ kárt/)" },
+                { pt: "KA-RA-O-KÊ", en: "Karaoke", tr: "(KÉ-RI-ÔU-KI)", emoji: "🎤", s1: "Sing karaoke.", t1: "Cante karaokê.", st1: "(/síng ké-ri-ôu-ki/)", s2: "Karaoke night.", t2: "Noite de karaokê.", st2: "(/ké-ri-ôu-ki náit/)" },
+                { pt: "KA-RI-NA", en: "Karina", tr: "(KÂ-RÍ-NÂ)", emoji: "👧", s1: "Karina is nice.", t1: "Karina é legal.", st1: "(/kÂ-rí-nÂ iz náis/)", s2: "My friend Karina.", t2: "Minha amiga Karina.", st2: "(/mai frénd kÂ-rí-nÂ/)" },
+                { pt: "KA-LIM-BA", en: "Kalimba", tr: "(KÂ-LÍM-BÂ)", emoji: "🎹", s1: "Play the kalimba.", t1: "Toque a kalimba.", st1: "(/plêi dâ kÂ-lím-bÂ/)", s2: "Soft sound.", t2: "Som suave.", st2: "(/sóft sáund/)" },
+                { pt: "KE-BAB", en: "Kebab", tr: "(KÂ-BÁB)", emoji: "🥙", s1: "Eat a kebab.", t1: "Coma um kebab.", st1: "(/ít ê kÂ-báb/)", s2: "Tasty kebab.", t2: "Kebab saboroso.", st2: "(/têis-ti kÂ-báb/)" },
+                { pt: "KÁ-TIA", en: "Katia", tr: "(KÁ-TI-A)", emoji: "👩", s1: "Katia smiles.", t1: "Katia sorri.", st1: "(/ká-ti-a smáilz/)", s2: "Hello Katia.", t2: "Olá Katia.", st2: "(/he-lôu ká-ti-a/)" },
+                { pt: "KAU-Ã", en: "Kauan", tr: "(KAU-ÂN)", emoji: "👦", s1: "Kauan plays.", t1: "Kauan brinca.", st1: "(/kau-ân plêiz/)", s2: "Run Kauan.", t2: "Corra Kauan.", st2: "(/rân kau-ân/)" },
+                { pt: "KA-KÁ", en: "Kaka", tr: "(KÂ-KÁ)", emoji: "⚽", s1: "Kaka plays soccer.", t1: "Kaká joga futebol.", st1: "(/kÂ-ká plêiz só-kêr/)", s2: "Great goal.", t2: "Grande gol.", st2: "(/grêit gôul/)" },
+                { pt: "KA-MI-LA", en: "Kamila", tr: "(KÂ-MÍ-LÂ)", emoji: "👩‍🦰", s1: "Kamila studies.", t1: "Kamila estuda.", st1: "(/kÂ-mí-lÂ stâ-diz/)", s2: "Smart Kamila.", t2: "Kamila esperta.", st2: "(/smárt kÂ-mí-lÂ/)" },
+                { pt: "KAR-TÓ-DRO-MO", en: "Kart Track", tr: "(KÁRT TRÉK)", emoji: "🏁", s1: "Go to the kart track.", t1: "Vá ao kartódromo.", st1: "(/gou tu dâ kárt trék/)", s2: "Race track.", t2: "Pista de corrida.", st2: "(/rêis trék/)" }
+            ],
+            ke: [
+                { pt: "KET-CHUP", en: "Ketchup", tr: "(KÉ-TCHÂP)", emoji: "🍅", s1: "Red ketchup.", t1: "Ketchup vermelho.", st1: "(/réd ké-tchÂp/)", s2: "Fries with ketchup.", t2: "Batatas com ketchup.", st2: "(/fráiz uíd ké-tchÂp/)" },
+                { pt: "KE-VIN", en: "Kevin", tr: "(KÉ-VIN)", emoji: "👦", s1: "Kevin runs.", t1: "Kevin corre.", st1: "(/ké-vin rânz/)", s2: "Fast Kevin.", t2: "Kevin rápido.", st2: "(/fést ké-vin/)" },
+                { pt: "KEL-LY", en: "Kelly", tr: "(KÉ-LI)", emoji: "👩", s1: "Kelly sings.", t1: "Kelly canta.", st1: "(/ké-li síngz/)", s2: "Nice voice.", t2: "Bela voz.", st2: "(/náis vóis/)" },
+                { pt: "KEL-VIN", en: "Kelvin", tr: "(KÉL-VIN)", emoji: "🌡️", s1: "Hot kelvin.", t1: "Kelvin quente.", st1: "(/hót kél-vin/)", s2: "Temperature scale.", t2: "Escala de temperatura.", st2: "(/têm-pê-râ-tchêr skêil/)" },
+                { pt: "KEN-NE-DY", en: "Kennedy", tr: "(KÉ-NE-DI)", emoji: "🧑", s1: "President Kennedy.", t1: "Presidente Kennedy.", st1: "(/pré-zi-dênt ké-ne-di/)", s2: "Famous name.", t2: "Nome famoso.", st2: "(/fêi-mâs nêim/)" },
+                { pt: "KÊ-NIA", en: "Kenya", tr: "(KÉ-NIA)", emoji: "🇰🇪", s1: "Visit Kenya.", t1: "Visite o Quênia.", st1: "(/ví-zit ké-nia/)", s2: "Kenya is in Africa.", t2: "Quênia fica na África.", st2: "(/ké-nia iz in á-fri-kÂ/)" },
+                { pt: "KEN", en: "Ken", tr: "(KÉN)", emoji: "👱‍♂️", s1: "Ken is a doll.", t1: "Ken é um boneco.", st1: "(/kén iz ê dól/)", s2: "Barbie and Ken.", t2: "Barbie e Ken.", st2: "(/bár-bi énd kén/)" },
+                { pt: "KEY-BOARD", en: "Keyboard", tr: "(KÍ-BÓRD)", emoji: "⌨️", s1: "Type on the keyboard.", t1: "Digite no teclado.", st1: "(/táip on dâ kí-bórd/)", s2: "Black keyboard.", t2: "Teclado preto.", st2: "(/blék kí-bórd/)" },
+                { pt: "KEI-LA", en: "Keila", tr: "(KÊI-LÂ)", emoji: "👩", s1: "Keila dances.", t1: "Keila dança.", st1: "(/kêi-lÂ dén-siz/)", s2: "Happy Keila.", t2: "Keila feliz.", st2: "(/hé-pi kêi-lÂ/)" },
+                { pt: "KET-TLE-BELL", en: "Kettlebell", tr: "(KÉ-TÔL-BÉL)", emoji: "🏋️", s1: "Lift the kettlebell.", t1: "Levante o kettlebell.", st1: "(/líft dâ ké-tôl-bél/)", s2: "Heavy weight.", t2: "Peso pesado.", st2: "(/hé-vi uêit/)" }
+            ],
+            ki: [
+                { pt: "KI-WI", en: "Kiwi", tr: "(KÍ-UÍ)", emoji: "🥝", s1: "Green kiwi.", t1: "Kiwi verde.", st1: "(/grín kí-uí/)", s2: "Sweet fruit.", t2: "Fruta doce.", st2: "(/suít frút/)" },
+                { pt: "KIT", en: "Kit", tr: "(KÍT)", emoji: "🧰", s1: "First aid kit.", t1: "Kit de primeiros socorros.", st1: "(/fûrst êid kít/)", s2: "Tool kit.", t2: "Kit de ferramentas.", st2: "(/túl kít/)" },
+                { pt: "KIT-KAT", en: "Kit Kat", tr: "(KÍT KÉT)", emoji: "🍫", s1: "Chocolate Kit Kat.", t1: "Chocolate Kit Kat.", st1: "(/tchó-kô-lêt kít két/)", s2: "Have a break.", t2: "Dê um tempo.", st2: "(/hév ê brêik/)" },
+                { pt: "KI-MO-NO", en: "Kimono", tr: "(KI-MÔ-NÔ)", emoji: "🥋", s1: "Wear a kimono.", t1: "Vista um kimono.", st1: "(/uêr ê ki-mô-nô/)", s2: "Silk kimono.", t2: "Kimono de seda.", st2: "(/sílk ki-mô-nô/)" },
+                { pt: "KING-KONG", en: "King Kong", tr: "(KÍNG KÓNG)", emoji: "🦍", s1: "Big King Kong.", t1: "Grande King Kong.", st1: "(/bíg kíng kóng/)", s2: "Strong ape.", t2: "Macaco forte.", st2: "(/stróng êip/)" },
+                { pt: "KILT", en: "Kilt", tr: "(KÍLT)", emoji: "👗", s1: "Scottish kilt.", t1: "Kilt escocês.", st1: "(/skó-tish kílt/)", s2: "Wear a kilt.", t2: "Usar um kilt.", st2: "(/uêr ê kílt/)" },
+                { pt: "KI-A-RA", en: "Kiara", tr: "(KI-Á-RÂ)", emoji: "🦁", s1: "Lioness Kiara.", t1: "Leoa Kiara.", st1: "(/lái-ô-nês ki-á-rÂ/)", s2: "Kiara runs.", t2: "Kiara corre.", st2: "(/ki-á-rÂ rânz/)" },
+                { pt: "KI-KO", en: "Kiko", tr: "(KÍ-KÔ)", emoji: "🧢", s1: "Funny Kiko.", t1: "Kiko engraçado.", st1: "(/fâ-ni kí-kô/)", s2: "Kiko cries.", t2: "Kiko chora.", st2: "(/kí-kô kráiz/)" },
+                { pt: "KIDS", en: "Kids", tr: "(KÍDZ)", emoji: "👶", s1: "Happy kids.", t1: "Crianças felizes.", st1: "(/hé-pi kídz/)", s2: "Kids play.", t2: "Crianças brincam.", st2: "(/kídz plêi/)" },
+                { pt: "KIN-DER", en: "Kinder", tr: "(KÍN-DÊR)", emoji: "🥚", s1: "Kinder egg.", t1: "Ovo Kinder.", st1: "(/kín-dêr ég/)", s2: "Surprise inside.", t2: "Surpresa dentro.", st2: "(/sêr-práiz in-sáid/)" },
+                { pt: "KI-LO-BYTE", en: "Kilobyte", tr: "(KI-LÔ-BÁIT)", emoji: "💾", s1: "Data kilobyte.", t1: "Kilobyte de dados.", st1: "(/dêi-tÂ ki-lÔ-báit/)", s2: "Small file.", t2: "Arquivo pequeno.", st2: "(/smól fáil/)" },
+                { pt: "KIT-CHEN", en: "Kitchen", tr: "(KÍ-TCHÊN)", emoji: "🧑‍🍳", s1: "Clean kitchen.", t1: "Cozinha limpa.", st1: "(/klín kí-tchên/)", s2: "Cook in the kitchen.", t2: "Cozinhar na cozinha.", st2: "(/kuk in dâ kí-tchên/)" }
+            ],
+            ko: [
+                { pt: "KOM-BI", en: "Van", tr: "(KÔM-BI)", emoji: "🚐", s1: "Old Kombi.", t1: "Kombi velha.", st1: "(/ôuld kôm-bi/)", s2: "Drive the Kombi.", t2: "Dirija a Kombi.", st2: "(/dráiv dâ kôm-bi/)" },
+                { pt: "KO-A-LA", en: "Koala", tr: "(KÔ-Á-LÂ)", emoji: "🐨", s1: "Cute koala.", t1: "Coala fofo.", st1: "(/kiút kô-á-lÂ/)", s2: "Koala sleeps.", t2: "O coala dorme.", st2: "(/kô-á-lÂ slíps/)" },
+                { pt: "KO-MO-DO", en: "Komodo", tr: "(KÔ-MÔ-DÔ)", emoji: "🦎", s1: "Komodo dragon.", t1: "Dragão de Komodo.", st1: "(/kô-mô-dô dré-gôn/)", s2: "Big lizard.", t2: "Lagarto grande.", st2: "(/bíg lí-zârd/)" },
+                { pt: "KO-DAK", en: "Kodak", tr: "(KÔ-DÁK)", emoji: "📷", s1: "Kodak camera.", t1: "Câmera Kodak.", st1: "(/kô-dák ké-mê-rÂ/)", s2: "Take a picture.", t2: "Tire uma foto.", st2: "(/têik ê pík-tchêr/)" },
+                { pt: "KO-BE", en: "Kobe", tr: "(KÔU-BI)", emoji: "🥩", s1: "Kobe beef.", t1: "Carne Kobe.", st1: "(/kôu-bi bíf/)", s2: "Expensive meat.", t2: "Carne cara.", st2: "(/eks-pén-siv mít/)" },
+                { pt: "KO-PEN-HA-GEN", en: "Kopenhagen", tr: "(KÔ-PEN-HÁ-GEN)", emoji: "🍫", s1: "Kopenhagen chocolate.", t1: "Chocolate Kopenhagen.", st1: "(/kô-pen-há-gen tchó-kô-lêt/)", s2: "Sweet treat.", t2: "Guloseima doce.", st2: "(/suít trít/)" },
+                { pt: "KO-NA-MI", en: "Konami", tr: "(KÔ-NÂ-MI)", emoji: "🎮", s1: "Konami games.", t1: "Jogos da Konami.", st1: "(/kô-nÂ-mi guêimz/)", s2: "Play video games.", t2: "Jogar video game.", st2: "(/plêi ví-di-ôu guêimz/)" },
+                { pt: "KOI", en: "Koi", tr: "(KÓI)", emoji: "🐟", s1: "Koi fish.", t1: "Peixe Koi.", st1: "(/kói físh/)", s2: "Orange fish.", t2: "Peixe laranja.", st2: "(/ó-rindj físh/)" }
+            ],
+            ku: [
+                { pt: "KUNG-FU", en: "Kung Fu", tr: "(KÂNG FÚ)", emoji: "🥋", s1: "Kung Fu master.", t1: "Mestre de Kung Fu.", st1: "(/kâng fú més-têr/)", s2: "Practice Kung Fu.", t2: "Praticar Kung Fu.", st2: "(/pré-tis kâng fú/)" },
+                { pt: "KU-AT", en: "Kuat", tr: "(KU-ÁT)", emoji: "🥤", s1: "Drink Kuat.", t1: "Beba Kuat.", st1: "(/drínk ku-át/)", s2: "Cold soda.", t2: "Refrigerante gelado.", st2: "(/kôuld sôu-dÂ/)" },
+                { pt: "KU-WAIT", en: "Kuwait", tr: "(KU-UÊIT)", emoji: "🇰🇼", s1: "Country Kuwait.", t1: "País Kuwait.", st1: "(/kân-tri ku-uêit/)", s2: "Visit Kuwait.", t2: "Visite o Kuwait.", st2: "(/ví-zit ku-uêit/)" },
+                { pt: "KU-MON", en: "Kumon", tr: "(KU-MÔN)", emoji: "✏️", s1: "Study at Kumon.", t1: "Estude no Kumon.", st1: "(/stâ-di ét ku-môn/)", s2: "Math homework.", t2: "Dever de matemática.", st2: "(/méth hôm-uôrk/)" },
+                { pt: "KU-DU-RO", en: "Kuduro", tr: "(KU-DU-RÔ)", emoji: "💃", s1: "Dance Kuduro.", t1: "Dance Kuduro.", st1: "(/déns ku-du-rô/)", s2: "Fast dance.", t2: "Dança rápida.", st2: "(/fést déns/)" },
+                { pt: "KURT", en: "Kurt", tr: "(KÛRT)", emoji: "🎸", s1: "Kurt sings.", t1: "Kurt canta.", st1: "(/kûrt síngz/)", s2: "Play guitar.", t2: "Tocar guitarra.", st2: "(/plêi gi-tár/)" },
+                { pt: "KUNG-FU-PAN-DA", en: "Kung Fu Panda", tr: "(KÂNG FÚ PÉN-DÂ)", emoji: "🐼", s1: "Watch Kung Fu Panda.", t1: "Assista Kung Fu Panda.", st1: "(/uótch kâng fú pén-dÂ/)", s2: "Funny panda.", t2: "Panda engraçado.", st2: "(/fâ-ni pén-dÂ/)" }
+            ]
+        };
+
+        // --- LÓGICA DO JOGO ---
+        function shuffle(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        window.checkSyllable = function(btn, fullWord, correctSyllableText, cardId) {
+            const container = document.getElementById(`syllables-${cardId}`);
+            const currentIndex = parseInt(container.dataset.currentIndex);
+            const correctOrder = fullWord.split("-");
+
+            if (correctSyllableText === correctOrder[currentIndex]) {
+                playSound('plim');
+                btn.classList.add('syllable-correct');
+                container.dataset.currentIndex = currentIndex + 1;
+
+                if (currentIndex + 1 === correctOrder.length) {
+                    setTimeout(() => {
+                        playSound('success');
+                        const emojiBtn = document.getElementById(`emoji-${cardId}`);
+                        emojiBtn.classList.add('completed'); 
+                        speakSlowPT(fullWord);
+                    }, 500);
+                }
+            } else {
+                playSound('error');
+                btn.classList.add('syllable-wrong');
+                setTimeout(() => {
+                    btn.classList.remove('syllable-wrong');
+                }, 500);
+            }
+        };
+
+        function renderBlocks() {
+            const vocabContainer = document.getElementById('vocab-container');
+            let cardCounter = 0;
+
+            for (const section in data) {
+                const container = document.getElementById(`grid-${section}`);
+                if (!container) continue;
+
+                data[section].forEach(item => {
+                    cardCounter++;
+                    const cardId = `card-${cardCounter}`;
+                    const syllablesCorrect = item.pt.split("-");
+                    const syllablesToRender = syllablesCorrect.length > 1 ? shuffle(syllablesCorrect) : syllablesCorrect;
+                    
+                    let sylButtons = syllablesToRender.map(s => 
+                        `<button onclick="checkSyllable(this, '${item.pt}', '${s}', '${cardId}')" class="syllable-game-btn">${s}</button>`
+                    ).join("");
+                    
+                    const card = `
+                        <div class="card-word">
+                            <div class="p-5 flex flex-col items-center gap-4 h-full">
+                                <div id="emoji-${cardId}" onclick="speakSlowPT('${item.pt}')" class="emoji-container emoji-btn w-24 h-24 bg-gradient-to-br from-indigo-50 to-white rounded-full flex items-center justify-center text-5xl shadow-inner border border-indigo-100" title="Toque para ouvir em Português">
+                                    ${item.emoji}
+                                </div>
+                                <div class="w-full text-center flex-1 flex flex-col">
+                                    <div id="syllables-${cardId}" data-current-index="0" class="flex gap-2 mb-4 justify-center flex-wrap">${sylButtons}</div>
+                                    <div class="bg-indigo-50 rounded-xl p-3 mb-4 border border-indigo-100">
+                                        <div class="flex items-center justify-center gap-3">
+                                            <span class="text-2xl font-bold text-indigo-700 uppercase tracking-wide font-sans">${item.en}</span>
+                                            <button onclick="speakEN('${item.en}')" class="btn-audio shadow-sm" aria-label="Ouvir em inglês">🔊</button>
+                                        </div>
+                                        <span class="transcription font-mono mt-1 block">${item.tr}</span>
+                                    </div>
+                                    <div class="bg-gray-50 p-4 rounded-xl border-l-4 border-indigo-300 text-left space-y-4 mt-auto shadow-sm">
+                                        <div class="relative group">
+                                            <div class="flex justify-between items-start gap-2">
+                                                <span class="text-[13px] font-bold text-gray-800 leading-tight">${item.s1}</span>
+                                                <button onclick="speakEN('${item.s1.replace(/'/g, "\\'")}')" class="btn-audio w-6 h-6 text-[10px]" aria-label="Ouvir frase 1">🔊</button>
+                                            </div>
+                                            <span class="translation-text">${item.t1}</span>
+                                            <span class="simplified-pron mt-1 block">${item.st1}</span>
+                                        </div>
+                                        <div class="relative group border-t border-gray-200 pt-3">
+                                            <div class="flex justify-between items-start gap-2">
+                                                <span class="text-[13px] font-bold text-gray-800 leading-tight">${item.s2}</span>
+                                                <button onclick="speakEN('${item.s2.replace(/'/g, "\\'")}')" class="btn-audio w-6 h-6 text-[10px]" aria-label="Ouvir frase 2">🔊</button>
+                                            </div>
+                                            <span class="translation-text">${item.t2}</span>
+                                            <span class="simplified-pron mt-1 block">${item.st2}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    
+                    container.innerHTML += card;
+
+                    const vocabCard = `
+                        <div class="vocab-item">
+                            <div class="vocab-content">
+                                <span class="vocab-en">${item.en}</span>
+                                <span class="vocab-ipa">${item.tr}</span>
+                                <span class="vocab-pt">${item.pt.replace(/-/g, "")}</span>
+                            </div>
+                            <button onclick="speakEN('${item.en}')" class="btn-audio" aria-label="Ouvir ${item.en}">🔊</button>
+                        </div>
+                    `;
+                    vocabContainer.innerHTML += vocabCard;
+                });
+            }
+        }
+
+        // --- SISTEMA DE FALA OTIMIZADO PARA IPHONE/CHROME ---
+        let voices = [];
+        function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        function speakSlowPT(textWithHyphens) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const cleanText = textWithHyphens.replace(/-/g, "").toLowerCase();
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.8; 
+                utterance.pitch = 1.0; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakEN(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                if (voices.length === 0) loadVoices();
+                
+                const targetVoice = 
+                    voices.find(v => v.lang === 'en-US' && v.name.includes('Samantha')) || 
+                    voices.find(v => v.lang === 'en-US' && v.name.includes('Ava')) ||      
+                    voices.find(v => v.lang === 'en-US' && v.name.includes('Google US English')) || 
+                    voices.find(v => v.lang === 'en-US' && (v.name.includes('Premium') || v.name.includes('Enhanced'))) ||
+                    voices.find(v => v.lang === 'en-US'); 
+
+                if (targetVoice) { 
+                    utterance.voice = targetVoice; 
+                    utterance.lang = targetVoice.lang; 
+                } else { 
+                    utterance.lang = 'en-US'; 
+                }
+                
+                utterance.rate = 0.85; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        window.onload = function() {
+            renderBlocks();
+            setTimeout(loadVoices, 500);
+            document.body.addEventListener('click', function() { initAudio(); }, { once: true });
+        };
+    </script>
+</body>
+</html>
